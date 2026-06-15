@@ -6,10 +6,20 @@ public class Main {
         // System.out.print("$ ");
          Scanner scanner = new Scanner(System.in);
 
-        System.out.print("$ ");
+        // System.out.print("$ ");
 
-        String userInput = scanner.nextLine();
+        // String userInput = scanner.nextLine();
 
-        System.out.println(userInput + ": command not found");
+        // System.out.println(userInput + ": command not found");
+
+         while (true) {
+
+            System.out.print("$ ");
+
+            String userInput = scanner.nextLine();
+
+            System.out.println(userInput + ": command not found");
+
+        }
     }
 }
