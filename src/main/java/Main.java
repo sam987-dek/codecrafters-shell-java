@@ -16,7 +16,11 @@ public class Main {
                 break;
             }
 
-            if (userInput.startsWith("echo ")) {
+            else if (userInput.equals("pwd")) {
+                System.out.println(System.getProperty("user.dir"));
+            }
+
+            else if (userInput.startsWith("echo ")) {
                 System.out.println(userInput.substring(5));
             }
 
@@ -26,16 +30,19 @@ public class Main {
 
                 if (command.equals("echo")
                         || command.equals("exit")
-                        || command.equals("type")) {
+                        || command.equals("type")
+                        || command.equals("pwd")) {
 
                     System.out.println(command + " is a shell builtin");
-                } else {
+                }
+                else {
 
                     String executablePath = findExecutable(command);
 
                     if (executablePath != null) {
                         System.out.println(command + " is " + executablePath);
-                    } else {
+                    }
+                    else {
                         System.out.println(command + ": not found");
                     }
                 }
@@ -70,8 +77,8 @@ public class Main {
                     }
 
                     process.waitFor();
-
-                } else {
+                }
+                else {
                     System.out.println(userInput + ": command not found");
                 }
             }
