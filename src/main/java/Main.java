@@ -19,7 +19,12 @@ public class Main {
 
             else if (userInput.startsWith("cd ")) {
 
-                String path = userInput.substring(3);
+                String path = userInput.substring(3).trim();
+
+                if (path.equals("~")) {
+                    currentDirectory = System.getenv("HOME");
+                    continue;
+                }
 
                 File directory;
 
@@ -29,9 +34,17 @@ public class Main {
                     directory = new File(currentDirectory, path);
                 }
 
-                if (directory.exists() && directory.isDirectory()) {
-                    currentDirectory = directory.getCanonicalPath();
-                } else {
+                try {
+
+                    directory = directory.getCanonicalFile();
+
+                    if (directory.exists() && directory.isDirectory()) {
+                        currentDirectory = directory.getAbsolutePath();
+                    } else {
+                        System.out.println("cd: " + path + ": No such file or directory");
+                    }
+
+                } catch (IOException e) {
                     System.out.println("cd: " + path + ": No such file or directory");
                 }
             }
