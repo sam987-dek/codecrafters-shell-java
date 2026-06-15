@@ -54,7 +54,19 @@ public class Main {
             }
 
             else if (userInput.startsWith("echo ")) {
-                System.out.println(userInput.substring(5));
+
+                List<String> tokens = parseCommand(userInput);
+
+                StringBuilder output = new StringBuilder();
+
+                for (int i = 1; i < tokens.size(); i++) {
+                    if (i > 1) {
+                        output.append(" ");
+                    }
+                    output.append(tokens.get(i));
+                }
+
+                System.out.println(output);
             }
 
             else if (userInput.startsWith("type ")) {
@@ -83,8 +95,8 @@ public class Main {
 
             else {
 
-                String[] parts = userInput.split(" ");
-                String command = parts[0];
+                List<String> parts = parseCommand(userInput);
+                String command = parts.get(0);
 
                 String executablePath = findExecutable(command);
 
