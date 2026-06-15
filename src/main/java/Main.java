@@ -9,8 +9,8 @@ public class Main {
         String currentDirectory = System.getProperty("user.dir");
 
         while (true) {
-            System.out.print("$ ");
 
+            System.out.print("$ ");
             String userInput = scanner.nextLine();
 
             if (userInput.equals("exit")) {
@@ -21,10 +21,16 @@ public class Main {
 
                 String path = userInput.substring(3);
 
-                File directory = new File(path);
+                File directory;
+
+                if (path.startsWith("/")) {
+                    directory = new File(path);
+                } else {
+                    directory = new File(currentDirectory, path);
+                }
 
                 if (directory.exists() && directory.isDirectory()) {
-                    currentDirectory = directory.getAbsolutePath();
+                    currentDirectory = directory.getCanonicalPath();
                 } else {
                     System.out.println("cd: " + path + ": No such file or directory");
                 }
