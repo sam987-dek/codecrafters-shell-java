@@ -6,6 +6,7 @@ public class Main {
     public static void main(String[] args) throws Exception {
 
         Scanner scanner = new Scanner(System.in);
+        String currentDirectory = System.getProperty("user.dir");
 
         while (true) {
             System.out.print("$ ");
@@ -16,8 +17,21 @@ public class Main {
                 break;
             }
 
+            else if (userInput.startsWith("cd ")) {
+
+                String path = userInput.substring(3);
+
+                File directory = new File(path);
+
+                if (directory.exists() && directory.isDirectory()) {
+                    currentDirectory = directory.getAbsolutePath();
+                } else {
+                    System.out.println("cd: " + path + ": No such file or directory");
+                }
+            }
+
             else if (userInput.equals("pwd")) {
-                System.out.println(System.getProperty("user.dir"));
+                System.out.println(currentDirectory);
             }
 
             else if (userInput.startsWith("echo ")) {
@@ -31,7 +45,8 @@ public class Main {
                 if (command.equals("echo")
                         || command.equals("exit")
                         || command.equals("type")
-                        || command.equals("pwd")) {
+                        || command.equals("pwd")
+                        || command.equals("cd")) {
 
                     System.out.println(command + " is a shell builtin");
                 }
@@ -41,8 +56,7 @@ public class Main {
 
                     if (executablePath != null) {
                         System.out.println(command + " is " + executablePath);
-                    }
-                    else {
+                    } else {
                         System.out.println(command + ": not found");
                     }
                 }
@@ -60,8 +74,7 @@ public class Main {
                     ProcessBuilder processBuilder =
                             new ProcessBuilder(parts);
 
-                    processBuilder.environment()
-                            .put("PATH", System.getenv("PATH"));
+                    processBuilder.directory(new File(currentDirectory));
 
                     Process process = processBuilder.start();
 
@@ -77,8 +90,8 @@ public class Main {
                     }
 
                     process.waitFor();
-                }
-                else {
+
+                } else {
                     System.out.println(userInput + ": command not found");
                 }
             }
