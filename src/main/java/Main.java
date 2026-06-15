@@ -16,7 +16,21 @@ public class Main {
 
             if (userInput.startsWith("echo ")) {
                 System.out.println(userInput.substring(5));
-            } else {
+            } 
+            else if (userInput.startsWith("type ")) {
+
+                String command = userInput.substring(5);
+
+                if (command.equals("echo") ||
+                    command.equals("exit") ||
+                    command.equals("type")) {
+
+                    System.out.println(command + " is a shell builtin");
+                } else {
+                    System.out.println(command + ": not found");
+                }
+            } 
+            else {
                 System.out.println(userInput + ": command not found");
             }
         }
