@@ -1,8 +1,9 @@
-import java.util.Scanner;
-import java.io.File;
+import java.util.*;
+import java.io.*;
 
 public class Main {
-    public static void main(String[] args) {
+
+    public static void main(String[] args) throws Exception {
 
         Scanner scanner = new Scanner(System.in);
 
@@ -30,30 +31,75 @@ public class Main {
                     System.out.println(command + " is a shell builtin");
                 } else {
 
-                    String pathEnv = System.getenv("PATH");
-                    String[] paths = pathEnv.split(File.pathSeparator);
+                    String executablePath = findExecutable(command);
 
-                    boolean found = false;
-
-                    for (String path : paths) {
-                        File file = new File(path, command);
-
-                        if (file.exists() && file.canExecute()) {
-                            System.out.println(command + " is " + file.getAbsolutePath());
-                            found = true;
-                            break;
-                        }
-                    }
-
-                    if (!found) {
+                    if (executablePath != null) {
+                        System.out.println(command + " is " + executablePath);
+                    } else {
                         System.out.println(command + ": not found");
                     }
                 }
             }
 
             else {
-                System.out.println(userInput + ": command not found");
+
+                String[] parts = userInput.split(" ");
+                String command = parts[0];
+
+                String executablePath = findExecutable(command);
+
+                if (executablePath != null) {
+
+                    List<String> commandList = new ArrayList<>();
+                    commandList.add(executablePath);
+
+                    for (String part : parts) {
+                        if (!part.equals(command)) {
+                            commandList.add(part);
+                        }
+                    }
+
+                    ProcessBuilder processBuilder = new ProcessBuilder(commandList);
+                    Process process = processBuilder.start();
+
+                    BufferedReader reader =
+                            new BufferedReader(
+                                    new InputStreamReader(process.getInputStream()));
+
+                    String line;
+
+                    while ((line = reader.readLine()) != null) {
+                        System.out.println(line);
+                    }
+
+                    process.waitFor();
+
+                } else {
+                    System.out.println(userInput + ": command not found");
+                }
             }
         }
+    }
+
+    private static String findExecutable(String command) {
+
+        String pathEnv = System.getenv("PATH");
+
+        if (pathEnv == null) {
+            return null;
+        }
+
+        String[] paths = pathEnv.split(File.pathSeparator);
+
+        for (String path : paths) {
+
+            File file = new File(path, command);
+
+            if (file.exists() && file.canExecute()) {
+                return file.getAbsolutePath();
+            }
+        }
+
+        return null;
     }
 }
