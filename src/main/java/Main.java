@@ -50,21 +50,18 @@ public class Main {
 
                 if (executablePath != null) {
 
-                    List<String> commandList = new ArrayList<>();
-                    commandList.add(executablePath);
+                    ProcessBuilder processBuilder =
+                            new ProcessBuilder(parts);
 
-                    for (String part : parts) {
-                        if (!part.equals(command)) {
-                            commandList.add(part);
-                        }
-                    }
+                    processBuilder.environment()
+                            .put("PATH", System.getenv("PATH"));
 
-                    ProcessBuilder processBuilder = new ProcessBuilder(commandList);
                     Process process = processBuilder.start();
 
                     BufferedReader reader =
                             new BufferedReader(
-                                    new InputStreamReader(process.getInputStream()));
+                                    new InputStreamReader(
+                                            process.getInputStream()));
 
                     String line;
 
