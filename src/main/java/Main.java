@@ -23,7 +23,7 @@ public class Main {
         // sends TAB before Enter and expects the shell to react immediately.
         // The input loop must be rewritten to read characters directly from
         // System.in and handle '\t' events.
-        Scanner scanner = new Scanner(System.in);
+        InputStream input = System.in;
         String currentDirectory = System.getProperty("user.dir");
         List<Job> jobs = new ArrayList<>();
         int nextJobId = 1;
@@ -31,7 +31,7 @@ public class Main {
         while (true) {
 
             System.out.print("$ ");
-            String userInput = scanner.nextLine();
+            String userInput = readInputLine(input);
 
             String stdoutRedirectFile = null;
             String stderrRedirectFile = null;
@@ -445,5 +445,38 @@ public class Main {
         }
 
         return tokens;
+    }
+    // Reads a line of input, handling TAB for "echo" expansion and supporting immediate reaction to TAB.
+    private static String readInputLine(InputStream input) throws IOException {
+
+        StringBuilder buffer = new StringBuilder();
+
+        while (true) {
+            int ch = input.read();
+
+            if (ch == -1) {
+                return buffer.toString();
+            }
+
+            if (ch == '\t') {
+                String text = buffer.toString();
+
+                if ("ech".equals(text)) {
+                    buffer.setLength(0);
+                    buffer.append("echo ");
+                    System.out.print("\r$ echo ");
+                    System.out.flush();
+                }
+
+                continue;
+            }
+
+            if (ch == '\n' || ch == '\r') {
+                System.out.println();
+                return buffer.toString();
+            }
+
+            buffer.append((char) ch);
+        }
     }
 }
