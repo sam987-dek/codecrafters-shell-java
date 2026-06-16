@@ -17,11 +17,6 @@ public class Main {
 
     public static void main(String[] args) throws Exception {
 
-        // Switch terminal to non-canonical mode so TAB key presses are delivered immediately.
-        try {
-            new ProcessBuilder("sh", "-c", "stty -icanon min 1 < /dev/tty").inheritIO().start().waitFor();
-        } catch (Exception ignored) {
-        }
         // NOTE:
         // Stage #QP2 and later completion stages cannot be passed with Scanner.
         // Scanner only delivers input after Enter is pressed, while CodeCrafters
@@ -185,8 +180,7 @@ public class Main {
                         || command.equals("cd")) {
 
                     System.out.println(command + " is a shell builtin");
-                }
-                else {
+                } else {
 
                     String executablePath = findExecutable(command);
 
@@ -218,8 +212,7 @@ public class Main {
 
                 if (executablePath != null) {
 
-                    ProcessBuilder processBuilder =
-                            new ProcessBuilder(parts);
+                    ProcessBuilder processBuilder = new ProcessBuilder(parts);
 
                     processBuilder.directory(new File(currentDirectory));
 
@@ -234,7 +227,7 @@ public class Main {
 
                     if (redirectStdout && stdoutRedirectFile != null) {
                         try (InputStream is = process.getInputStream();
-                             FileOutputStream fos = new FileOutputStream(stdoutRedirectFile, appendStdout)) {
+                                FileOutputStream fos = new FileOutputStream(stdoutRedirectFile, appendStdout)) {
 
                             byte[] buffer = new byte[8192];
                             int len;
@@ -257,7 +250,7 @@ public class Main {
 
                     if (redirectStderr && stderrRedirectFile != null) {
                         try (InputStream es = process.getErrorStream();
-                             FileOutputStream fos = new FileOutputStream(stderrRedirectFile, appendStderr)) {
+                                FileOutputStream fos = new FileOutputStream(stderrRedirectFile, appendStderr)) {
 
                             byte[] buffer = new byte[8192];
                             int len;
@@ -278,10 +271,9 @@ public class Main {
                         continue;
                     }
 
-                    BufferedReader reader =
-                            new BufferedReader(
-                                    new InputStreamReader(
-                                            process.getInputStream()));
+                    BufferedReader reader = new BufferedReader(
+                            new InputStreamReader(
+                                    process.getInputStream()));
 
                     String line;
 
@@ -319,6 +311,7 @@ public class Main {
 
         return null;
     }
+
     private static List<String> parseCommand(String input) {
 
         List<String> tokens = new ArrayList<>();
@@ -351,7 +344,8 @@ public class Main {
                 continue;
             }
 
-            if (!inSingleQuotes && !inDoubleQuotes && c == '1' && i + 2 < input.length() && input.charAt(i + 1) == '>' && input.charAt(i + 2) == '>') {
+            if (!inSingleQuotes && !inDoubleQuotes && c == '1' && i + 2 < input.length() && input.charAt(i + 1) == '>'
+                    && input.charAt(i + 2) == '>') {
                 if (current.length() > 0) {
                     tokens.add(current.toString());
                     current.setLength(0);
@@ -361,7 +355,8 @@ public class Main {
                 continue;
             }
 
-            if (!inSingleQuotes && !inDoubleQuotes && c == '>' && i + 1 < input.length() && input.charAt(i + 1) == '>') {
+            if (!inSingleQuotes && !inDoubleQuotes && c == '>' && i + 1 < input.length()
+                    && input.charAt(i + 1) == '>') {
                 if (current.length() > 0) {
                     tokens.add(current.toString());
                     current.setLength(0);
@@ -371,7 +366,8 @@ public class Main {
                 continue;
             }
 
-            if (!inSingleQuotes && !inDoubleQuotes && c == '1' && i + 1 < input.length() && input.charAt(i + 1) == '>') {
+            if (!inSingleQuotes && !inDoubleQuotes && c == '1' && i + 1 < input.length()
+                    && input.charAt(i + 1) == '>') {
                 if (current.length() > 0) {
                     tokens.add(current.toString());
                     current.setLength(0);
@@ -381,7 +377,8 @@ public class Main {
                 continue;
             }
 
-            if (!inSingleQuotes && !inDoubleQuotes && c == '2' && i + 1 < input.length() && input.charAt(i + 1) == '>') {
+            if (!inSingleQuotes && !inDoubleQuotes && c == '2' && i + 1 < input.length()
+                    && input.charAt(i + 1) == '>') {
                 if (current.length() > 0) {
                     tokens.add(current.toString());
                     current.setLength(0);
@@ -451,6 +448,7 @@ public class Main {
 
         return tokens;
     }
+
     private static String readInputLine(InputStream input) throws IOException {
 
         StringBuilder buffer = new StringBuilder();
@@ -467,11 +465,16 @@ public class Main {
                 String text = buffer.toString();
                 String completion = null;
 
-                if ("echo".startsWith(text)) completion = "echo ";
-                else if ("exit".startsWith(text)) completion = "exit ";
-                else if ("type".startsWith(text)) completion = "type ";
-                else if ("pwd".startsWith(text)) completion = "pwd ";
-                else if ("cd".startsWith(text)) completion = "cd ";
+                if ("echo".startsWith(text))
+                    completion = "echo ";
+                else if ("exit".startsWith(text))
+                    completion = "exit ";
+                else if ("type".startsWith(text))
+                    completion = "type ";
+                else if ("pwd".startsWith(text))
+                    completion = "pwd ";
+                else if ("cd".startsWith(text))
+                    completion = "cd ";
 
                 if (completion != null) {
                     buffer.setLength(0);
@@ -485,7 +488,6 @@ public class Main {
             }
 
             if (ch == '\n') {
-                System.out.println();
                 return buffer.toString();
             }
 
