@@ -126,10 +126,12 @@ public class Main {
 
                 if (executablePath != null) {
 
-                    parts.set(0, executablePath);
+                    List<String> commandParts = new ArrayList<>();
+                    commandParts.add(executablePath);
+                    commandParts.addAll(parts.subList(1, parts.size()));
 
                     ProcessBuilder processBuilder =
-                            new ProcessBuilder(parts);
+                            new ProcessBuilder(commandParts);
 
                     processBuilder.directory(new File(currentDirectory));
 
