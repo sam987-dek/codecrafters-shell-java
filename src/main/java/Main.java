@@ -461,10 +461,19 @@ public class Main {
             if (ch == '\t') {
                 String text = buffer.toString();
 
-                if ("ech".equals(text)) {
+                String completion = null;
+
+                if ("ech".equals(text)) completion = "echo ";
+                else if ("exi".equals(text)) completion = "exit ";
+                else if ("pw".equals(text)) completion = "pwd ";
+                else if ("cd".equals(text)) completion = "cd ";
+                else if ("typ".equals(text)) completion = "type ";
+
+                if (completion != null) {
                     buffer.setLength(0);
-                    buffer.append("echo ");
-                    System.out.print("\r$ echo ");
+                    buffer.append(completion);
+
+                    System.out.print("\r$ " + completion);
                     System.out.flush();
                 }
 
@@ -477,6 +486,8 @@ public class Main {
             }
 
             buffer.append((char) ch);
+            System.out.print((char) ch);
+            System.out.flush();
         }
     }
 }
