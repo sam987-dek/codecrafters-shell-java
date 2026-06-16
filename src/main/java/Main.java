@@ -152,50 +152,65 @@ public class Main {
     }
     private static List<String> parseCommand(String input) {
 
-    List<String> tokens = new ArrayList<>();
-    StringBuilder current = new StringBuilder();
+        List<String> tokens = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
 
-    boolean inSingleQuotes = false;
-    boolean inDoubleQuotes = false;
+        boolean inSingleQuotes = false;
+        boolean inDoubleQuotes = false;
 
-    for (int i = 0; i < input.length(); i++) {
+        for (int i = 0; i < input.length(); i++) {
 
-        char c = input.charAt(i);
+            char c = input.charAt(i);
 
-        if (c == '\\' && !inSingleQuotes && !inDoubleQuotes) {
-            if (i + 1 < input.length()) {
-                current.append(input.charAt(i + 1));
-                i++;
-            }
-            continue;
-        }
+            // Backslashes inside double quotes
+            if (c == '\\' && inDoubleQuotes) {
+                if (i + 1 < input.length()) {
+                    char next = input.charAt(i + 1);
 
-        if (c == '\'' && !inDoubleQuotes) {
-            inSingleQuotes = !inSingleQuotes;
-            continue;
-        }
+                    if (next == '\\' || next == '"' || next == '$') {
+                        current.append(next);
+                        i++;
+                        continue;
+                    }
+                }
 
-        if (c == '"' && !inSingleQuotes) {
-            inDoubleQuotes = !inDoubleQuotes;
-            continue;
-        }
-
-        if (Character.isWhitespace(c) && !inSingleQuotes && !inDoubleQuotes) {
-
-            if (current.length() > 0) {
-                tokens.add(current.toString());
-                current.setLength(0);
+                current.append('\\');
+                continue;
             }
 
-        } else {
-            current.append(c);
+            // Backslashes outside quotes
+            if (c == '\\' && !inSingleQuotes && !inDoubleQuotes) {
+                if (i + 1 < input.length()) {
+                    current.append(input.charAt(i + 1));
+                    i++;
+                }
+                continue;
+            }
+
+            if (c == '\'' && !inDoubleQuotes) {
+                inSingleQuotes = !inSingleQuotes;
+                continue;
+            }
+
+            if (c == '"' && !inSingleQuotes) {
+                inDoubleQuotes = !inDoubleQuotes;
+                continue;
+            }
+
+            if (Character.isWhitespace(c) && !inSingleQuotes && !inDoubleQuotes) {
+                if (current.length() > 0) {
+                    tokens.add(current.toString());
+                    current.setLength(0);
+                }
+            } else {
+                current.append(c);
+            }
         }
-    }
 
-    if (current.length() > 0) {
-        tokens.add(current.toString());
-    }
+        if (current.length() > 0) {
+            tokens.add(current.toString());
+        }
 
-    return tokens;
-}
+        return tokens;
+    }
 }
