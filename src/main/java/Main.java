@@ -1,5 +1,7 @@
 import java.util.*;
 import java.io.*;
+import org.jline.terminal.Terminal;
+import org.jline.terminal.TerminalBuilder;
 
 public class Main {
 
@@ -23,7 +25,10 @@ public class Main {
         // sends TAB before Enter and expects the shell to react immediately.
         // The input loop must be rewritten to read characters directly from
         // System.in and handle '\t' events.
-        InputStream input = System.in;
+        Terminal terminal = TerminalBuilder.builder()
+                .system(true)
+                .build();
+        InputStream input = terminal.input();
         String currentDirectory = System.getProperty("user.dir");
         List<Job> jobs = new ArrayList<>();
         int nextJobId = 1;
