@@ -133,7 +133,12 @@ public class Main {
 
             else {
 
-                List<String> parts = redirectStdout ? parsedInput : parseCommand(userInput);
+                List<String> parts = (redirectStdout || redirectStderr)
+                        ? parsedInput
+                        : parseCommand(userInput);
+                if (parts.isEmpty()) {
+                    continue;
+                }
                 String command = parts.get(0);
 
                 String executablePath = findExecutable(command);
