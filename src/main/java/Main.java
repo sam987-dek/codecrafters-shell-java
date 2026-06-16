@@ -17,9 +17,12 @@ public class Main {
 
     public static void main(String[] args) throws Exception {
 
-        // Command completion stages cannot be implemented with Scanner.nextLine().
-        // The shell must switch to character-by-character terminal input so TAB
-        // presses can be detected before Enter is pressed.
+        // NOTE:
+        // Stage #QP2 and later completion stages cannot be passed with Scanner.
+        // Scanner only delivers input after Enter is pressed, while CodeCrafters
+        // sends TAB before Enter and expects the shell to react immediately.
+        // The input loop must be rewritten to read characters directly from
+        // System.in and handle '\t' events.
         Scanner scanner = new Scanner(System.in);
         String currentDirectory = System.getProperty("user.dir");
         List<Job> jobs = new ArrayList<>();
