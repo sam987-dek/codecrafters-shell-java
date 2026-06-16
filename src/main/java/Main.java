@@ -24,6 +24,10 @@ public class Main {
         // The input loop must be rewritten to read characters directly from
         // System.in and handle '\t' events.
         InputStream input = System.in;
+        try {
+            Runtime.getRuntime().exec(new String[]{"sh", "-c", "stty -echo -icanon min 1 time 0"}).waitFor();
+        } catch (Exception ignored) {
+        }
         String currentDirectory = System.getProperty("user.dir");
         List<Job> jobs = new ArrayList<>();
         int nextJobId = 1;
@@ -516,7 +520,6 @@ public class Main {
     private static String readInputLine(InputStream input) throws IOException {
 
         StringBuilder buffer = new StringBuilder();
-
         while (true) {
             int ch = input.read();
 
@@ -561,6 +564,8 @@ public class Main {
             }
 
             buffer.append((char) ch);
+            System.out.print((char) ch);
+            System.out.flush();
         }
     }
 }
