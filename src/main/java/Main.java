@@ -43,58 +43,85 @@ public class Main {
             List<String> parsedInput = parseCommand(userInput);
 
             if (userInput.contains("|")) {
-                List<String> pipelineParts = parseCommand(userInput);
-                int pipeIndex = pipelineParts.indexOf("|");
+                int pipePos = userInput.indexOf('|');
 
-                if (pipeIndex > 0 && pipeIndex < pipelineParts.size() - 1) {
-                    List<String> leftCmd = new ArrayList<>(pipelineParts.subList(0, pipeIndex));
-                    List<String> rightCmd = new ArrayList<>(pipelineParts.subList(pipeIndex + 1, pipelineParts.size()));
+                String leftPart = userInput.substring(0, pipePos).trim();
+                String rightPart = userInput.substring(pipePos + 1).trim();
 
-                    try {
-                        ProcessBuilder pb1 = new ProcessBuilder(leftCmd);
-                        pb1.directory(new File(currentDirectory));
+                List<String> leftCmd = parseCommand(leftPart);
+                List<String> rightCmd = parseCommand(rightPart);
 
-                        ProcessBuilder pb2 = new ProcessBuilder(rightCmd);
-                        pb2.directory(new File(currentDirectory));
+                try {
+                    ProcessBuilder pb1 = new ProcessBuilder(leftCmd);
+                    pb1.directory(new File(currentDirectory));
 
-                        Process p1 = pb1.start();
-                        Process p2 = pb2.start();
+                    ProcessBuilder pb2 = new ProcessBuilder(rightCmd);
+                    pb2.directory(new File(currentDirectory));
 
-                        Thread pipeThread = new Thread(() -> {
-                            try (
-                                    InputStream in = p1.getInputStream();
-                                    OutputStream out = p2.getOutputStream()) {
+                    Process p1 = pb1.start();
+                    Process p2 = pb2.start();
 
-                                byte[] buffer = new byte[8192];
-                                int n;
-                                while ((n = in.read(buffer)) != -1) {
-                                    out.write(buffer, 0, n);
-                                    out.flush();
-                                }
-                                out.close();
-                            } catch (IOException ignored) {
+                    Thread forwarder = new Thread(() -> {
+                        try (
+                            InputStream in = p1.getInputStream();
+                            OutputStream out = p2.getOutputStream()
+                        ) {
+                            byte[] buf = new byte[8192];
+                            int n;
+                            while ((n = in.read(buf)) != -1) {
+                                out.write(buf, 0, n);
+                                out.flush();
                             }
-                        });
-
-                        pipeThread.start();
-
-                        BufferedReader reader = new BufferedReader(
-                                new InputStreamReader(p2.getInputStream()));
-
-                        String line;
-                        while ((line = reader.readLine()) != null) {
-                            System.out.println(line);
+                            out.close();
+                        } catch (IOException ignored) {
                         }
+                    });
 
-                        pipeThread.join();
-                        p1.waitFor();
-                        p2.waitFor();
-                    } catch (Exception e) {
-                        e.printStackTrace();
+                    forwarder.start();
+
+                    Thread stderr1 = new Thread(() -> {
+                        try (BufferedReader br = new BufferedReader(new InputStreamReader(p1.getErrorStream()))) {
+                            String line;
+                            while ((line = br.readLine()) != null) {
+                                System.err.println(line);
+                            }
+                        } catch (IOException ignored) {
+                        }
+                    });
+
+                    Thread stderr2 = new Thread(() -> {
+                        try (BufferedReader br = new BufferedReader(new InputStreamReader(p2.getErrorStream()))) {
+                            String line;
+                            while ((line = br.readLine()) != null) {
+                                System.err.println(line);
+                            }
+                        } catch (IOException ignored) {
+                        }
+                    });
+
+                    stderr1.start();
+                    stderr2.start();
+
+                    try (InputStream result = p2.getInputStream()) {
+                        byte[] buf = new byte[8192];
+                        int n;
+                        while ((n = result.read(buf)) != -1) {
+                            System.out.write(buf, 0, n);
+                            System.out.flush();
+                        }
                     }
 
-                    continue;
+                    forwarder.join();
+                    stderr1.join();
+                    stderr2.join();
+
+                    p1.waitFor();
+                    p2.waitFor();
+                } catch (Exception e) {
+                    e.printStackTrace();
                 }
+
+                continue;
             }
 
             if (userInput.equals("jobs")) {
