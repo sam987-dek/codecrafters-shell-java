@@ -13,6 +13,24 @@ public class Main {
             System.out.print("$ ");
             String userInput = scanner.nextLine();
 
+            String redirectFile = null;
+            boolean redirectStdout = false;
+
+            List<String> parsedInput = parseCommand(userInput);
+
+            for (int i = 0; i < parsedInput.size(); i++) {
+                String token = parsedInput.get(i);
+
+                if (token.equals(">") || token.equals("1>")) {
+                    redirectStdout = true;
+                    if (i + 1 < parsedInput.size()) {
+                        redirectFile = parsedInput.get(i + 1);
+                    }
+                    parsedInput = new ArrayList<>(parsedInput.subList(0, i));
+                    break;
+                }
+            }
+
             if (userInput.equals("exit")) {
                 break;
             }
@@ -55,7 +73,7 @@ public class Main {
 
             else if (userInput.startsWith("echo ")) {
 
-                List<String> tokens = parseCommand(userInput);
+                List<String> tokens = redirectStdout ? parsedInput : parseCommand(userInput);
 
                 StringBuilder output = new StringBuilder();
 
@@ -66,7 +84,13 @@ public class Main {
                     output.append(tokens.get(i));
                 }
 
-                System.out.println(output);
+                if (redirectStdout && redirectFile != null) {
+                    try (PrintWriter pw = new PrintWriter(new FileWriter(redirectFile))) {
+                        pw.println(output);
+                    }
+                } else {
+                    System.out.println(output);
+                }
             }
 
             else if (userInput.startsWith("type ")) {
@@ -95,12 +119,14 @@ public class Main {
 
             else {
 
-                List<String> parts = parseCommand(userInput);
+                List<String> parts = redirectStdout ? parsedInput : parseCommand(userInput);
                 String command = parts.get(0);
 
                 String executablePath = findExecutable(command);
 
                 if (executablePath != null) {
+
+                    parts.set(0, executablePath);
 
                     ProcessBuilder processBuilder =
                             new ProcessBuilder(parts);
@@ -108,6 +134,29 @@ public class Main {
                     processBuilder.directory(new File(currentDirectory));
 
                     Process process = processBuilder.start();
+
+                    if (redirectStdout && redirectFile != null) {
+                        try (InputStream is = process.getInputStream();
+                             FileOutputStream fos = new FileOutputStream(redirectFile)) {
+
+                            byte[] buffer = new byte[8192];
+                            int len;
+                            while ((len = is.read(buffer)) != -1) {
+                                fos.write(buffer, 0, len);
+                            }
+                        }
+
+                        BufferedReader errReader = new BufferedReader(
+                                new InputStreamReader(process.getErrorStream()));
+
+                        String errLine;
+                        while ((errLine = errReader.readLine()) != null) {
+                            System.out.println(errLine);
+                        }
+
+                        process.waitFor();
+                        continue;
+                    }
 
                     BufferedReader reader =
                             new BufferedReader(
