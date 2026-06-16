@@ -540,11 +540,12 @@ public class Main {
                 else if ("cd".startsWith(text))
                     completion = "cd ";
 
-                if (completion != null) {
+                if (completion != null && !completion.equals(text)) {
+                    String suffix = completion.substring(text.length());
                     buffer.setLength(0);
                     buffer.append(completion);
 
-                    System.out.print("\r$ " + completion);
+                    System.out.print(suffix);
                     System.out.flush();
                 }
 
