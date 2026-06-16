@@ -3,10 +3,24 @@ import java.io.*;
 
 public class Main {
 
+    static class Job {
+        int id;
+        Process process;
+        String command;
+
+        Job(int id, Process process, String command) {
+            this.id = id;
+            this.process = process;
+            this.command = command;
+        }
+    }
+
     public static void main(String[] args) throws Exception {
 
         Scanner scanner = new Scanner(System.in);
         String currentDirectory = System.getProperty("user.dir");
+        List<Job> jobs = new ArrayList<>();
+        int nextJobId = 1;
 
         while (true) {
 
@@ -21,6 +35,24 @@ public class Main {
             boolean appendStderr = false;
 
             List<String> parsedInput = parseCommand(userInput);
+
+            if (userInput.equals("jobs")) {
+                Iterator<Job> iterator = jobs.iterator();
+
+                while (iterator.hasNext()) {
+                    Job job = iterator.next();
+
+                    if (job.process.isAlive()) {
+                        System.out.printf("[%d]+  Running                 %s &%n",
+                                job.id, job.command);
+                    } else {
+                        System.out.printf("[%d]+  Done                    %s%n",
+                                job.id, job.command);
+                        iterator.remove();
+                    }
+                }
+                continue;
+            }
 
             for (int i = 0; i < parsedInput.size(); i++) {
                 String token = parsedInput.get(i);
@@ -165,6 +197,12 @@ public class Main {
                 }
                 String command = parts.get(0);
 
+                boolean background = false;
+                if (!parts.isEmpty() && parts.get(parts.size() - 1).equals("&")) {
+                    background = true;
+                    parts = new ArrayList<>(parts.subList(0, parts.size() - 1));
+                }
+
                 String executablePath = findExecutable(command);
 
                 if (executablePath != null) {
@@ -175,6 +213,13 @@ public class Main {
                     processBuilder.directory(new File(currentDirectory));
 
                     Process process = processBuilder.start();
+
+                    if (background) {
+                        Job job = new Job(nextJobId++, process, String.join(" ", parts));
+                        jobs.add(job);
+                        System.out.println("[" + job.id + "] " + process.pid());
+                        continue;
+                    }
 
                     if (redirectStdout && stdoutRedirectFile != null) {
                         try (InputStream is = process.getInputStream();
@@ -274,6 +319,15 @@ public class Main {
         for (int i = 0; i < input.length(); i++) {
 
             char c = input.charAt(i);
+
+            if (!inSingleQuotes && !inDoubleQuotes && c == '&') {
+                if (current.length() > 0) {
+                    tokens.add(current.toString());
+                    current.setLength(0);
+                }
+                tokens.add("&");
+                continue;
+            }
 
             if (!inSingleQuotes && !inDoubleQuotes && c == '2' && i + 2 < input.length()
                     && input.charAt(i + 1) == '>' && input.charAt(i + 2) == '>') {
