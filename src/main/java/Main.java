@@ -446,7 +446,6 @@ public class Main {
 
         return tokens;
     }
-    // Reads a line of input, handling TAB for "echo" expansion and supporting immediate reaction to TAB.
     private static String readInputLine(InputStream input) throws IOException {
 
         StringBuilder buffer = new StringBuilder();
@@ -458,16 +457,16 @@ public class Main {
                 return buffer.toString();
             }
 
-            if (ch == '\t' || ch == 9) {
-                String text = buffer.toString().trim();
+            if (ch == 9) {
 
+                String text = buffer.toString();
                 String completion = null;
 
-                if ("ech".equals(text)) completion = "echo ";
-                else if ("exi".equals(text)) completion = "exit ";
-                else if ("pw".equals(text)) completion = "pwd ";
-                else if ("typ".equals(text)) completion = "type ";
-                else if ("c".equals(text) || "cd".equals(text)) completion = "cd ";
+                if ("echo".startsWith(text)) completion = "echo ";
+                else if ("exit".startsWith(text)) completion = "exit ";
+                else if ("type".startsWith(text)) completion = "type ";
+                else if ("pwd".startsWith(text)) completion = "pwd ";
+                else if ("cd".startsWith(text)) completion = "cd ";
 
                 if (completion != null) {
                     buffer.setLength(0);
@@ -480,9 +479,13 @@ public class Main {
                 continue;
             }
 
-            if (ch == '\n' || ch == '\r') {
+            if (ch == '\n') {
                 System.out.println();
                 return buffer.toString();
+            }
+
+            if (ch == '\r') {
+                continue;
             }
 
             buffer.append((char) ch);
