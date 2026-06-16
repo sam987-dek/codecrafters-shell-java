@@ -17,6 +17,9 @@ public class Main {
 
     public static void main(String[] args) throws Exception {
 
+        // Command completion stages cannot be implemented with Scanner.nextLine().
+        // The shell must switch to character-by-character terminal input so TAB
+        // presses can be detected before Enter is pressed.
         Scanner scanner = new Scanner(System.in);
         String currentDirectory = System.getProperty("user.dir");
         List<Job> jobs = new ArrayList<>();
