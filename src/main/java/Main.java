@@ -42,6 +42,61 @@ public class Main {
 
             List<String> parsedInput = parseCommand(userInput);
 
+            if (userInput.contains("|")) {
+                List<String> pipelineParts = parseCommand(userInput);
+                int pipeIndex = pipelineParts.indexOf("|");
+
+                if (pipeIndex > 0 && pipeIndex < pipelineParts.size() - 1) {
+                    List<String> leftCmd = new ArrayList<>(pipelineParts.subList(0, pipeIndex));
+                    List<String> rightCmd = new ArrayList<>(pipelineParts.subList(pipeIndex + 1, pipelineParts.size()));
+
+                    try {
+                        ProcessBuilder pb1 = new ProcessBuilder(leftCmd);
+                        pb1.directory(new File(currentDirectory));
+
+                        ProcessBuilder pb2 = new ProcessBuilder(rightCmd);
+                        pb2.directory(new File(currentDirectory));
+
+                        Process p1 = pb1.start();
+                        Process p2 = pb2.start();
+
+                        Thread pipeThread = new Thread(() -> {
+                            try (
+                                    InputStream in = p1.getInputStream();
+                                    OutputStream out = p2.getOutputStream()) {
+
+                                byte[] buffer = new byte[8192];
+                                int n;
+                                while ((n = in.read(buffer)) != -1) {
+                                    out.write(buffer, 0, n);
+                                    out.flush();
+                                }
+                                out.close();
+                            } catch (IOException ignored) {
+                            }
+                        });
+
+                        pipeThread.start();
+
+                        BufferedReader reader = new BufferedReader(
+                                new InputStreamReader(p2.getInputStream()));
+
+                        String line;
+                        while ((line = reader.readLine()) != null) {
+                            System.out.println(line);
+                        }
+
+                        pipeThread.join();
+                        p1.waitFor();
+                        p2.waitFor();
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+
+                    continue;
+                }
+            }
+
             if (userInput.equals("jobs")) {
                 Iterator<Job> iterator = jobs.iterator();
 
@@ -330,6 +385,15 @@ public class Main {
                     current.setLength(0);
                 }
                 tokens.add("&");
+                continue;
+            }
+
+            if (!inSingleQuotes && !inDoubleQuotes && c == '|') {
+                if (current.length() > 0) {
+                    tokens.add(current.toString());
+                    current.setLength(0);
+                }
+                tokens.add("|");
                 continue;
             }
 
