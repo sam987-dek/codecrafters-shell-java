@@ -17,6 +17,11 @@ public class Main {
 
     public static void main(String[] args) throws Exception {
 
+        // Switch terminal to non-canonical mode so TAB key presses are delivered immediately.
+        try {
+            new ProcessBuilder("sh", "-c", "stty -icanon min 1 < /dev/tty").inheritIO().start().waitFor();
+        } catch (Exception ignored) {
+        }
         // NOTE:
         // Stage #QP2 and later completion stages cannot be passed with Scanner.
         // Scanner only delivers input after Enter is pressed, while CodeCrafters
