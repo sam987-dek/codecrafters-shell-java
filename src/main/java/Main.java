@@ -458,16 +458,16 @@ public class Main {
                 return buffer.toString();
             }
 
-            if (ch == '\t') {
-                String text = buffer.toString();
+            if (ch == '\t' || ch == 9) {
+                String text = buffer.toString().trim();
 
                 String completion = null;
 
                 if ("ech".equals(text)) completion = "echo ";
                 else if ("exi".equals(text)) completion = "exit ";
                 else if ("pw".equals(text)) completion = "pwd ";
-                else if ("cd".equals(text)) completion = "cd ";
                 else if ("typ".equals(text)) completion = "type ";
+                else if ("c".equals(text) || "cd".equals(text)) completion = "cd ";
 
                 if (completion != null) {
                     buffer.setLength(0);
@@ -486,8 +486,6 @@ public class Main {
             }
 
             buffer.append((char) ch);
-            System.out.print((char) ch);
-            System.out.flush();
         }
     }
 }
