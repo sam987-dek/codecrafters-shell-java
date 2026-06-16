@@ -567,11 +567,10 @@ public class Main {
                     completion = "cd ";
 
                 if (completion != null && !completion.equals(text)) {
-                    String suffix = completion.substring(text.length());
                     buffer.setLength(0);
                     buffer.append(completion);
 
-                    System.out.print(suffix);
+                    System.out.print("\r$ " + completion);
                     System.out.flush();
                 }
 
