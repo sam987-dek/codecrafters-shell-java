@@ -162,6 +162,14 @@ public class Main {
 
         char c = input.charAt(i);
 
+        if (c == '\\' && !inSingleQuotes && !inDoubleQuotes) {
+            if (i + 1 < input.length()) {
+                current.append(input.charAt(i + 1));
+                i++;
+            }
+            continue;
+        }
+
         if (c == '\'' && !inDoubleQuotes) {
             inSingleQuotes = !inSingleQuotes;
             continue;
