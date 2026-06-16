@@ -13,8 +13,10 @@ public class Main {
             System.out.print("$ ");
             String userInput = scanner.nextLine();
 
-            String redirectFile = null;
+            String stdoutRedirectFile = null;
+            String stderrRedirectFile = null;
             boolean redirectStdout = false;
+            boolean redirectStderr = false;
 
             List<String> parsedInput = parseCommand(userInput);
 
@@ -24,7 +26,16 @@ public class Main {
                 if (token.equals(">") || token.equals("1>")) {
                     redirectStdout = true;
                     if (i + 1 < parsedInput.size()) {
-                        redirectFile = parsedInput.get(i + 1);
+                        stdoutRedirectFile = parsedInput.get(i + 1);
+                    }
+                    parsedInput = new ArrayList<>(parsedInput.subList(0, i));
+                    break;
+                }
+
+                if (token.equals("2>")) {
+                    redirectStderr = true;
+                    if (i + 1 < parsedInput.size()) {
+                        stderrRedirectFile = parsedInput.get(i + 1);
                     }
                     parsedInput = new ArrayList<>(parsedInput.subList(0, i));
                     break;
@@ -84,10 +95,13 @@ public class Main {
                     output.append(tokens.get(i));
                 }
 
-                if (redirectStdout && redirectFile != null) {
-                    try (PrintWriter pw = new PrintWriter(new FileWriter(redirectFile))) {
+                if (redirectStdout && stdoutRedirectFile != null) {
+                    try (PrintWriter pw = new PrintWriter(new FileWriter(stdoutRedirectFile))) {
                         pw.println(output);
                     }
+                } else if (redirectStderr && stderrRedirectFile != null) {
+                    System.out.println(output);
+                    new PrintWriter(new FileWriter(stderrRedirectFile)).close();
                 } else {
                     System.out.println(output);
                 }
@@ -133,9 +147,9 @@ public class Main {
 
                     Process process = processBuilder.start();
 
-                    if (redirectStdout && redirectFile != null) {
+                    if (redirectStdout && stdoutRedirectFile != null) {
                         try (InputStream is = process.getInputStream();
-                             FileOutputStream fos = new FileOutputStream(redirectFile)) {
+                             FileOutputStream fos = new FileOutputStream(stdoutRedirectFile)) {
 
                             byte[] buffer = new byte[8192];
                             int len;
@@ -150,6 +164,29 @@ public class Main {
                         String errLine;
                         while ((errLine = errReader.readLine()) != null) {
                             System.out.println(errLine);
+                        }
+
+                        process.waitFor();
+                        continue;
+                    }
+
+                    if (redirectStderr && stderrRedirectFile != null) {
+                        try (InputStream es = process.getErrorStream();
+                             FileOutputStream fos = new FileOutputStream(stderrRedirectFile)) {
+
+                            byte[] buffer = new byte[8192];
+                            int len;
+                            while ((len = es.read(buffer)) != -1) {
+                                fos.write(buffer, 0, len);
+                            }
+                        }
+
+                        BufferedReader outReader = new BufferedReader(
+                                new InputStreamReader(process.getInputStream()));
+
+                        String outLine;
+                        while ((outLine = outReader.readLine()) != null) {
+                            System.out.println(outLine);
                         }
 
                         process.waitFor();
@@ -208,6 +245,16 @@ public class Main {
         for (int i = 0; i < input.length(); i++) {
 
             char c = input.charAt(i);
+
+            if (!inSingleQuotes && !inDoubleQuotes && c == '2' && i + 1 < input.length() && input.charAt(i + 1) == '>') {
+                if (current.length() > 0) {
+                    tokens.add(current.toString());
+                    current.setLength(0);
+                }
+                tokens.add("2>");
+                i++;
+                continue;
+            }
 
             // Backslashes inside double quotes
             if (c == '\\' && inDoubleQuotes) {
