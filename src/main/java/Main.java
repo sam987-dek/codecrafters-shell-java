@@ -17,11 +17,22 @@ public class Main {
             String stderrRedirectFile = null;
             boolean redirectStdout = false;
             boolean redirectStderr = false;
+            boolean appendStdout = false;
 
             List<String> parsedInput = parseCommand(userInput);
 
             for (int i = 0; i < parsedInput.size(); i++) {
                 String token = parsedInput.get(i);
+
+                if (token.equals(">>") || token.equals("1>>")) {
+                    redirectStdout = true;
+                    appendStdout = true;
+                    if (i + 1 < parsedInput.size()) {
+                        stdoutRedirectFile = parsedInput.get(i + 1);
+                    }
+                    parsedInput = new ArrayList<>(parsedInput.subList(0, i));
+                    break;
+                }
 
                 if (token.equals(">") || token.equals("1>")) {
                     redirectStdout = true;
@@ -98,7 +109,7 @@ public class Main {
                 }
 
                 if (redirectStdout && stdoutRedirectFile != null) {
-                    try (PrintWriter pw = new PrintWriter(new FileWriter(stdoutRedirectFile))) {
+                    try (PrintWriter pw = new PrintWriter(new FileWriter(stdoutRedirectFile, appendStdout))) {
                         pw.println(output);
                     }
                 } else if (redirectStderr && stderrRedirectFile != null) {
@@ -156,7 +167,7 @@ public class Main {
 
                     if (redirectStdout && stdoutRedirectFile != null) {
                         try (InputStream is = process.getInputStream();
-                             FileOutputStream fos = new FileOutputStream(stdoutRedirectFile)) {
+                             FileOutputStream fos = new FileOutputStream(stdoutRedirectFile, appendStdout)) {
 
                             byte[] buffer = new byte[8192];
                             int len;
@@ -253,6 +264,36 @@ public class Main {
 
             char c = input.charAt(i);
 
+            if (!inSingleQuotes && !inDoubleQuotes && c == '1' && i + 2 < input.length() && input.charAt(i + 1) == '>' && input.charAt(i + 2) == '>') {
+                if (current.length() > 0) {
+                    tokens.add(current.toString());
+                    current.setLength(0);
+                }
+                tokens.add("1>>");
+                i += 2;
+                continue;
+            }
+
+            if (!inSingleQuotes && !inDoubleQuotes && c == '>' && i + 1 < input.length() && input.charAt(i + 1) == '>') {
+                if (current.length() > 0) {
+                    tokens.add(current.toString());
+                    current.setLength(0);
+                }
+                tokens.add(">>");
+                i++;
+                continue;
+            }
+
+            if (!inSingleQuotes && !inDoubleQuotes && c == '1' && i + 1 < input.length() && input.charAt(i + 1) == '>') {
+                if (current.length() > 0) {
+                    tokens.add(current.toString());
+                    current.setLength(0);
+                }
+                tokens.add("1>");
+                i++;
+                continue;
+            }
+
             if (!inSingleQuotes && !inDoubleQuotes && c == '2' && i + 1 < input.length() && input.charAt(i + 1) == '>') {
                 if (current.length() > 0) {
                     tokens.add(current.toString());
@@ -260,6 +301,15 @@ public class Main {
                 }
                 tokens.add("2>");
                 i++;
+                continue;
+            }
+
+            if (!inSingleQuotes && !inDoubleQuotes && c == '>') {
+                if (current.length() > 0) {
+                    tokens.add(current.toString());
+                    current.setLength(0);
+                }
+                tokens.add(">");
                 continue;
             }
 
