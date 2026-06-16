@@ -84,7 +84,9 @@ public class Main {
 
             else if (userInput.startsWith("echo ")) {
 
-                List<String> tokens = redirectStdout ? parsedInput : parseCommand(userInput);
+                List<String> tokens = (redirectStdout || redirectStderr)
+                        ? parsedInput
+                        : parseCommand(userInput);
 
                 StringBuilder output = new StringBuilder();
 
