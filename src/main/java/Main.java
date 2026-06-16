@@ -18,11 +18,22 @@ public class Main {
             boolean redirectStdout = false;
             boolean redirectStderr = false;
             boolean appendStdout = false;
+            boolean appendStderr = false;
 
             List<String> parsedInput = parseCommand(userInput);
 
             for (int i = 0; i < parsedInput.size(); i++) {
                 String token = parsedInput.get(i);
+
+                if (token.equals("2>>")) {
+                    redirectStderr = true;
+                    appendStderr = true;
+                    if (i + 1 < parsedInput.size()) {
+                        stderrRedirectFile = parsedInput.get(i + 1);
+                    }
+                    parsedInput = new ArrayList<>(parsedInput.subList(0, i));
+                    break;
+                }
 
                 if (token.equals(">>") || token.equals("1>>")) {
                     redirectStdout = true;
@@ -190,7 +201,7 @@ public class Main {
 
                     if (redirectStderr && stderrRedirectFile != null) {
                         try (InputStream es = process.getErrorStream();
-                             FileOutputStream fos = new FileOutputStream(stderrRedirectFile)) {
+                             FileOutputStream fos = new FileOutputStream(stderrRedirectFile, appendStderr)) {
 
                             byte[] buffer = new byte[8192];
                             int len;
@@ -263,6 +274,17 @@ public class Main {
         for (int i = 0; i < input.length(); i++) {
 
             char c = input.charAt(i);
+
+            if (!inSingleQuotes && !inDoubleQuotes && c == '2' && i + 2 < input.length()
+                    && input.charAt(i + 1) == '>' && input.charAt(i + 2) == '>') {
+                if (current.length() > 0) {
+                    tokens.add(current.toString());
+                    current.setLength(0);
+                }
+                tokens.add("2>>");
+                i += 2;
+                continue;
+            }
 
             if (!inSingleQuotes && !inDoubleQuotes && c == '1' && i + 2 < input.length() && input.charAt(i + 1) == '>' && input.charAt(i + 2) == '>') {
                 if (current.length() > 0) {
