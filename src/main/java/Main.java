@@ -7,7 +7,6 @@ import java.io.PrintStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-// import java.util.Scanner;
 import java.util.concurrent.TimeUnit;
 
 public class Main {
@@ -32,31 +31,25 @@ public class Main {
         if (jobIndex == jobCount - 1) {
             return "+";
         }
-
         if (jobIndex == jobCount - 2) {
             return "-";
         }
-
         return " ";
     }
 
     private static int nextJobNumber() {
         int jobNumber = 1;
-
         while (true) {
             boolean jobNumberInUse = false;
-
             for (Job job : backgroundJobs) {
                 if (job.jobNumber == jobNumber) {
                     jobNumberInUse = true;
                     break;
                 }
             }
-
             if (!jobNumberInUse) {
                 return jobNumber;
             }
-
             jobNumber++;
         }
     }
@@ -92,21 +85,16 @@ public class Main {
 
     private static File findExecutable(String command) {
         String pathEnv = System.getenv("PATH");
-
         if (pathEnv == null) {
             return null;
         }
-
         String[] directories = pathEnv.split(File.pathSeparator);
-
         for (String dir : directories) {
             File file = new File(dir, command);
-
             if (file.exists() && file.isFile() && file.canExecute()) {
                 return file;
             }
         }
-
         return null;
     }
 
@@ -147,7 +135,6 @@ public class Main {
                 if (currentCharacter == '\\') {
                     if (index + 1 < input.length()) {
                         char nextCharacter = input.charAt(index + 1);
-
                         if (nextCharacter == '"' || nextCharacter == '\\') {
                             currentArgument.append(nextCharacter);
                             argumentStarted = true;
@@ -229,10 +216,8 @@ public class Main {
                         stdoutRedirectTarget = parsedCommand.arguments.get(index + 1);
                         stdoutAppend = argument.equals(">>") || argument.equals("1>>");
                     }
-
                     index++;
                 }
-
                 continue;
             }
 
@@ -254,11 +239,9 @@ public class Main {
 
         for (int jobIndex = 0; jobIndex < snapshot.size(); jobIndex++) {
             Job job = snapshot.get(jobIndex);
-
             if (!job.process.waitFor(0, TimeUnit.SECONDS)) {
                 continue;
             }
-
             String jobMarker = getJobMarker(jobIndex, snapshot.size());
             outputStream.println(String.format("[%d]%s  %-24s %s", job.jobNumber, jobMarker, "Done", job.command));
             completedJobs.add(job);
@@ -275,7 +258,6 @@ public class Main {
                 return index;
             }
         }
-
         return -1;
     }
 
@@ -327,7 +309,14 @@ public class Main {
         } else if (command.equals("pwd")) {
             outputStream.println(currentDirectory.getAbsolutePath());
         } else if (command.equals("jobs")) {
-            return;
+            // List all background jobs
+            for (int jobIndex = 0; jobIndex < backgroundJobs.size(); jobIndex++) {
+                Job job = backgroundJobs.get(jobIndex);
+                String jobMarker = getJobMarker(jobIndex, backgroundJobs.size());
+                boolean running = job.process.isAlive();
+                String status = running ? "Running" : "Done";
+                outputStream.println(String.format("[%d]%s  %-24s %s", job.jobNumber, jobMarker, status, job.command));
+            }
         }
     }
 
@@ -337,13 +326,11 @@ public class Main {
             return;
         }
 
-        // Check which stages are built-ins
         List<Boolean> isBuiltInStage = new ArrayList<>();
         for (List<String> stage : stages) {
             isBuiltInStage.add(!stage.isEmpty() && isBuiltIn(stage.get(0)));
         }
 
-        // Check if all external commands exist
         for (int i = 0; i < stages.size(); i++) {
             if (!isBuiltInStage.get(i)) {
                 List<String> stage = stages.get(i);
@@ -353,7 +340,6 @@ public class Main {
             }
         }
 
-        // If all stages are external, use ProcessBuilder.startPipeline
         boolean allExternal = true;
         for (Boolean isBuiltIn : isBuiltInStage) {
             if (isBuiltIn) {
@@ -370,11 +356,8 @@ public class Main {
                 pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                 builders.add(pb);
             }
-
-            // Set output redirection for last stage
             ProcessBuilder lastBuilder = builders.get(builders.size() - 1);
             lastBuilder.redirectOutput(ProcessBuilder.Redirect.INHERIT);
-
             List<Process> processes = ProcessBuilder.startPipeline(builders);
             for (Process process : processes) {
                 process.waitFor();
@@ -382,7 +365,6 @@ public class Main {
             return;
         }
 
-        // Handle mixed pipeline (built-ins and external commands)
         List<Process> processes = new ArrayList<>();
         String currentInput = null;
 
@@ -393,24 +375,19 @@ public class Main {
             boolean isFirstStage = (stageIndex == 0);
 
             if (isBuiltInStage.get(stageIndex)) {
-                // Handle built-in command
                 if (isFirstStage) {
-                    // First stage, execute and capture output
                     ByteArrayOutputStream baos = new ByteArrayOutputStream();
                     PrintStream captureStream = new PrintStream(baos);
                     executeBuiltIn(stageName, stage, captureStream, errorStream, currentDirectory);
                     currentInput = baos.toString();
                 } else if (isLastStage) {
-                    // Last stage, output to outputStream
                     if (currentInput != null && !currentInput.isEmpty()) {
-                        // Feed previous output as arguments
                         stage.addAll(Arrays.asList(currentInput.split("\n")));
                         executeBuiltIn(stageName, stage, outputStream, errorStream, currentDirectory);
                     } else {
                         executeBuiltIn(stageName, stage, outputStream, errorStream, currentDirectory);
                     }
                 } else {
-                    // Middle stage, capture output
                     ByteArrayOutputStream baos = new ByteArrayOutputStream();
                     PrintStream captureStream = new PrintStream(baos);
                     if (currentInput != null && !currentInput.isEmpty()) {
@@ -420,7 +397,6 @@ public class Main {
                     currentInput = baos.toString();
                 }
             } else {
-                // Handle external command
                 ProcessBuilder pb = new ProcessBuilder(stage);
                 pb.directory(currentDirectory);
                 pb.redirectError(ProcessBuilder.Redirect.INHERIT);
@@ -441,14 +417,12 @@ public class Main {
                 processes.add(process);
 
                 if (!isFirstStage && currentInput != null) {
-                    // Send previous output to this process
                     PrintStream processInput = new PrintStream(process.getOutputStream());
                     processInput.print(currentInput);
                     processInput.close();
                 }
 
                 if (!isLastStage) {
-                    // Capture output for next stage
                     BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()));
                     StringBuilder output = new StringBuilder();
                     String line;
@@ -460,7 +434,6 @@ public class Main {
             }
         }
 
-        // Wait for all processes to complete
         for (Process process : processes) {
             process.waitFor();
         }
@@ -478,34 +451,19 @@ public class Main {
             StringBuilder buffer = new StringBuilder();
 
             while (true) {
-
                 int ch = System.in.read();
                 if (ch == '\t') {
-
                     String current = buffer.toString();
-
-                    String[] builtins = {
-                            "echo",
-                            "exit",
-                            "type",
-                            "pwd",
-                            "cd"
-                    };
-
+                    String[] builtins = { "echo", "exit", "type", "pwd", "cd", "jobs" };
                     for (String cmd : builtins) {
                         if (cmd.startsWith(current)) {
-
                             String completion = cmd.substring(current.length());
-
                             buffer.append(completion).append(" ");
-
                             System.out.print(completion + " ");
                             System.out.flush();
-
                             break;
                         }
                     }
-
                     continue;
                 }
 
@@ -541,7 +499,6 @@ public class Main {
 
             if (!commandArguments.isEmpty()) {
                 int lastIndex = commandArguments.size() - 1;
-
                 if (commandArguments.get(lastIndex).equals("&") && !commandTokenHasSyntaxFlags.get(lastIndex)) {
                     commandArguments.remove(lastIndex);
                     commandTokenHasSyntaxFlags.remove(lastIndex);
@@ -556,11 +513,9 @@ public class Main {
                     ? openRedirectStream(stderrRedirectTarget, stderrAppend)
                     : System.err;
 
-            // Check if this is a pipeline
             List<List<String>> pipelineStages = splitPipeline(commandArguments, commandTokenHasSyntaxFlags);
 
             if (pipelineStages.size() > 1) {
-                // Multi-stage or two-stage pipeline
                 executeMultiStagePipeline(pipelineStages, outputStream, errorStream, currentDirectory);
             } else if (!commandArguments.isEmpty() && commandArguments.get(0).equals("echo")) {
                 if (commandArguments.size() > 1) {
@@ -578,7 +533,6 @@ public class Main {
                     }
 
                     File target = new File(resolvedPath);
-
                     if (!target.isAbsolute()) {
                         target = new File(currentDirectory, resolvedPath);
                     }
@@ -593,12 +547,10 @@ public class Main {
                 outputStream.println(currentDirectory.getAbsolutePath());
             } else if (!commandArguments.isEmpty() && commandArguments.get(0).equals("type")) {
                 String command = commandArguments.size() > 1 ? commandArguments.get(1) : "";
-
                 if (isBuiltIn(command)) {
                     outputStream.println(command + " is a shell builtin");
                 } else {
                     File executable = findExecutable(command);
-
                     if (executable != null) {
                         outputStream.println(command + " is " + executable.getAbsolutePath());
                     } else {
@@ -606,14 +558,20 @@ public class Main {
                     }
                 }
             } else if (!commandArguments.isEmpty() && commandArguments.get(0).equals("jobs")) {
-                // AF3 stage: jobs builtin exists but prints nothing.
+                // List all currently known background jobs
+                for (int jobIndex = 0; jobIndex < backgroundJobs.size(); jobIndex++) {
+                    Job job = backgroundJobs.get(jobIndex);
+                    String jobMarker = getJobMarker(jobIndex, backgroundJobs.size());
+                    boolean running = job.process.isAlive();
+                    String status = running ? "Running" : "Done";
+                    outputStream.println(String.format("[%d]%s  %-24s %s", job.jobNumber, jobMarker, status, job.command));
+                }
             } else {
                 String[] parts = commandArguments.toArray(new String[0]);
                 File executable = parts.length > 0 ? findExecutable(parts[0]) : null;
 
                 if (executable != null) {
                     ProcessBuilder pb = new ProcessBuilder(parts);
-
                     pb.directory(currentDirectory);
 
                     if (stdoutRedirectTarget != null) {
@@ -661,7 +619,5 @@ public class Main {
 
             reapCompletedJobs(System.out);
         }
-
-        // scanner.close();
     }
 }
