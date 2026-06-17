@@ -460,7 +460,7 @@ public class Main {
     private static void setRawMode(boolean raw) {
         try {
             if (raw) {
-                new ProcessBuilder("stty", "raw", "-echo").inheritIO().start().waitFor();
+                new ProcessBuilder("stty", "-icanon", "-echo", "min", "1", "time", "0").inheritIO().start().waitFor();
             } else {
                 new ProcessBuilder("stty", "sane").inheritIO().start().waitFor();
             }
@@ -525,9 +525,9 @@ public class Main {
                     continue;
                 }
 
-                // In raw mode, Enter sends \r
+                // Enter key
                 if (ch == '\r' || ch == '\n') {
-                    System.out.print("\r\n");
+                    System.out.println();
                     System.out.flush();
                     break;
                 }
