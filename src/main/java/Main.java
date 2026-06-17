@@ -327,14 +327,20 @@ public class Main {
         } else if (command.equals("pwd")) {
             outputStream.println(currentDirectory.getAbsolutePath());
         } else if (command.equals("jobs")) {
-            // List all background jobs
-            for (int jobIndex = 0; jobIndex < backgroundJobs.size(); jobIndex++) {
-                Job job = backgroundJobs.get(jobIndex);
-                String jobMarker = getJobMarker(jobIndex, backgroundJobs.size());
+            // List all background jobs and reap completed ones
+            List<Job> snapshot = new ArrayList<>(backgroundJobs);
+            List<Job> toReap = new ArrayList<>();
+            for (int jobIndex = 0; jobIndex < snapshot.size(); jobIndex++) {
+                Job job = snapshot.get(jobIndex);
+                String jobMarker = getJobMarker(jobIndex, snapshot.size());
                 boolean running = job.process.isAlive();
                 String status = running ? "Running" : "Done";
                 outputStream.println(String.format("[%d]%s  %-24s %s", job.jobNumber, jobMarker, status, job.command));
+                if (!running) {
+                    toReap.add(job);
+                }
             }
+            backgroundJobs.removeAll(toReap);
         }
     }
 
@@ -625,14 +631,20 @@ public class Main {
                     }
                 }
             } else if (!commandArguments.isEmpty() && commandArguments.get(0).equals("jobs")) {
-                // List all currently known background jobs
-                for (int jobIndex = 0; jobIndex < backgroundJobs.size(); jobIndex++) {
-                    Job job = backgroundJobs.get(jobIndex);
-                    String jobMarker = getJobMarker(jobIndex, backgroundJobs.size());
+                // Print all background jobs and reap completed ones
+                List<Job> snapshot = new ArrayList<>(backgroundJobs);
+                List<Job> toReap = new ArrayList<>();
+                for (int jobIndex = 0; jobIndex < snapshot.size(); jobIndex++) {
+                    Job job = snapshot.get(jobIndex);
+                    String jobMarker = getJobMarker(jobIndex, snapshot.size());
                     boolean running = job.process.isAlive();
                     String status = running ? "Running" : "Done";
                     outputStream.println(String.format("[%d]%s  %-24s %s", job.jobNumber, jobMarker, status, job.command));
+                    if (!running) {
+                        toReap.add(job);
+                    }
                 }
+                backgroundJobs.removeAll(toReap);
             } else {
                 String[] parts = commandArguments.toArray(new String[0]);
                 File executable = parts.length > 0 ? findExecutable(parts[0]) : null;
