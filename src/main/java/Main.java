@@ -98,6 +98,24 @@ public class Main {
         return null;
     }
 
+    private static File findExecutableWithPrefix(String prefix) {
+        String pathEnv = System.getenv("PATH");
+        if (pathEnv == null) return null;
+        String[] directories = pathEnv.split(File.pathSeparator);
+        for (String dir : directories) {
+            File d = new File(dir);
+            if (!d.isDirectory()) continue;
+            File[] files = d.listFiles();
+            if (files == null) continue;
+            for (File file : files) {
+                if (file.getName().startsWith(prefix) && file.isFile() && file.canExecute()) {
+                    return file;
+                }
+            }
+        }
+        return null;
+    }
+
     private static boolean isBuiltIn(String command) {
         return command.equals("echo")
                 || command.equals("exit")
@@ -439,7 +457,23 @@ public class Main {
         }
     }
 
+    private static void setRawMode(boolean raw) {
+        try {
+            if (raw) {
+                new ProcessBuilder("stty", "raw", "-echo").inheritIO().start().waitFor();
+            } else {
+                new ProcessBuilder("stty", "sane").inheritIO().start().waitFor();
+            }
+        } catch (Exception e) {
+            // ignore
+        }
+    }
+
     public static void main(String[] args) throws Exception {
+
+        setRawMode(true);
+
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> setRawMode(false)));
 
         File currentDirectory = new File(System.getProperty("user.dir"));
 
@@ -452,28 +486,60 @@ public class Main {
 
             while (true) {
                 int ch = System.in.read();
+
+                if (ch == -1) {
+                    // EOF
+                    System.out.println();
+                    setRawMode(false);
+                    System.exit(0);
+                }
+
                 if (ch == '\t') {
                     String current = buffer.toString();
                     String[] builtins = { "echo", "exit", "type", "pwd", "cd", "jobs" };
+                    boolean matched = false;
                     for (String cmd : builtins) {
-                        if (cmd.startsWith(current)) {
+                        if (cmd.startsWith(current) && !cmd.equals(current)) {
                             String completion = cmd.substring(current.length());
                             buffer.append(completion).append(" ");
                             System.out.print(completion + " ");
                             System.out.flush();
+                            matched = true;
                             break;
+                        }
+                    }
+                    if (!matched) {
+                        // Also try external executables
+                        File execMatch = findExecutableWithPrefix(current);
+                        if (execMatch != null) {
+                            String completion = execMatch.getName().substring(current.length());
+                            buffer.append(completion).append(" ");
+                            System.out.print(completion + " ");
+                            System.out.flush();
+                        } else {
+                            // Ring bell
+                            System.out.print("\007");
+                            System.out.flush();
                         }
                     }
                     continue;
                 }
 
-                if (ch == '\r') {
-                    continue;
+                // In raw mode, Enter sends \r
+                if (ch == '\r' || ch == '\n') {
+                    System.out.print("\r\n");
+                    System.out.flush();
+                    break;
                 }
 
-                if (ch == '\n') {
-                    System.out.println();
-                    break;
+                // Handle backspace (127 or 8)
+                if (ch == 127 || ch == 8) {
+                    if (buffer.length() > 0) {
+                        buffer.deleteCharAt(buffer.length() - 1);
+                        System.out.print("\b \b");
+                        System.out.flush();
+                    }
+                    continue;
                 }
 
                 buffer.append((char) ch);
@@ -494,6 +560,7 @@ public class Main {
             boolean runInBackground = false;
 
             if (!commandArguments.isEmpty() && commandArguments.get(0).equals("exit")) {
+                setRawMode(false);
                 break;
             }
 
