@@ -7,7 +7,7 @@ import java.io.PrintStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Scanner;
+// import java.util.Scanner;
 import java.util.concurrent.TimeUnit;
 
 public class Main {
@@ -79,7 +79,8 @@ public class Main {
         final String stderrRedirectTarget;
         final boolean stderrAppend;
 
-        CommandWithRedirect(List<String> arguments, List<Boolean> tokenHasSyntaxFlags, String stdoutRedirectTarget, boolean stdoutAppend, String stderrRedirectTarget, boolean stderrAppend) {
+        CommandWithRedirect(List<String> arguments, List<Boolean> tokenHasSyntaxFlags, String stdoutRedirectTarget,
+                boolean stdoutAppend, String stderrRedirectTarget, boolean stderrAppend) {
             this.arguments = arguments;
             this.tokenHasSyntaxFlags = tokenHasSyntaxFlags;
             this.stdoutRedirectTarget = stdoutRedirectTarget;
@@ -218,7 +219,8 @@ public class Main {
             String argument = parsedCommand.arguments.get(index);
             boolean hadSyntax = parsedCommand.tokenHasSyntaxFlags.get(index);
 
-            if (!hadSyntax && (argument.equals(">") || argument.equals(">>") || argument.equals("1>") || argument.equals("1>>") || argument.equals("2>") || argument.equals("2>>"))) {
+            if (!hadSyntax && (argument.equals(">") || argument.equals(">>") || argument.equals("1>")
+                    || argument.equals("1>>") || argument.equals("2>") || argument.equals("2>>"))) {
                 if (index + 1 < parsedCommand.arguments.size()) {
                     if (argument.equals("2>") || argument.equals("2>>")) {
                         stderrRedirectTarget = parsedCommand.arguments.get(index + 1);
@@ -238,7 +240,8 @@ public class Main {
             tokenHasSyntaxFlags.add(hadSyntax);
         }
 
-        return new CommandWithRedirect(arguments, tokenHasSyntaxFlags, stdoutRedirectTarget, stdoutAppend, stderrRedirectTarget, stderrAppend);
+        return new CommandWithRedirect(arguments, tokenHasSyntaxFlags, stdoutRedirectTarget, stdoutAppend,
+                stderrRedirectTarget, stderrAppend);
     }
 
     private static PrintStream openRedirectStream(String redirectTarget, boolean append) throws Exception {
@@ -301,7 +304,8 @@ public class Main {
         return stages;
     }
 
-    private static void executeBuiltIn(String command, List<String> args, PrintStream outputStream, PrintStream errorStream, File currentDirectory) throws Exception {
+    private static void executeBuiltIn(String command, List<String> args, PrintStream outputStream,
+            PrintStream errorStream, File currentDirectory) throws Exception {
         if (command.equals("echo")) {
             if (args.size() > 1) {
                 outputStream.println(String.join(" ", args.subList(1, args.size())));
@@ -327,7 +331,8 @@ public class Main {
         }
     }
 
-    private static void executeMultiStagePipeline(List<List<String>> stages, PrintStream outputStream, PrintStream errorStream, File currentDirectory) throws Exception {
+    private static void executeMultiStagePipeline(List<List<String>> stages, PrintStream outputStream,
+            PrintStream errorStream, File currentDirectory) throws Exception {
         if (stages.isEmpty()) {
             return;
         }
@@ -462,13 +467,63 @@ public class Main {
     }
 
     public static void main(String[] args) throws Exception {
-        Scanner scanner = new Scanner(System.in);
 
         File currentDirectory = new File(System.getProperty("user.dir"));
 
         while (true) {
+
             System.out.print("$ ");
-            String input = scanner.nextLine();
+            System.out.flush();
+
+            StringBuilder buffer = new StringBuilder();
+
+            while (true) {
+
+                int ch = System.in.read();
+                if (ch == '\t') {
+
+                    String current = buffer.toString();
+
+                    String[] builtins = {
+                            "echo",
+                            "exit",
+                            "type",
+                            "pwd",
+                            "cd"
+                    };
+
+                    for (String cmd : builtins) {
+                        if (cmd.startsWith(current)) {
+
+                            String completion = cmd.substring(current.length());
+
+                            buffer.append(completion).append(" ");
+
+                            System.out.print(completion + " ");
+                            System.out.flush();
+
+                            break;
+                        }
+                    }
+
+                    continue;
+                }
+
+                if (ch == '\r') {
+                    continue;
+                }
+
+                if (ch == '\n') {
+                    System.out.println();
+                    break;
+                }
+
+                buffer.append((char) ch);
+                System.out.print((char) ch);
+                System.out.flush();
+            }
+
+            String input = buffer.toString();
 
             ParsedCommand parsedCommand = parseCommand(input);
             CommandWithRedirect commandWithRedirect = parseRedirect(parsedCommand);
@@ -494,8 +549,12 @@ public class Main {
                 }
             }
 
-            PrintStream outputStream = stdoutRedirectTarget != null ? openRedirectStream(stdoutRedirectTarget, stdoutAppend) : System.out;
-            PrintStream errorStream = stderrRedirectTarget != null ? openRedirectStream(stderrRedirectTarget, stderrAppend) : System.err;
+            PrintStream outputStream = stdoutRedirectTarget != null
+                    ? openRedirectStream(stdoutRedirectTarget, stdoutAppend)
+                    : System.out;
+            PrintStream errorStream = stderrRedirectTarget != null
+                    ? openRedirectStream(stderrRedirectTarget, stderrAppend)
+                    : System.err;
 
             // Check if this is a pipeline
             List<List<String>> pipelineStages = splitPipeline(commandArguments, commandTokenHasSyntaxFlags);
@@ -603,6 +662,6 @@ public class Main {
             reapCompletedJobs(System.out);
         }
 
-        scanner.close();
+        // scanner.close();
     }
 }
