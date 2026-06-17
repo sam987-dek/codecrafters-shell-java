@@ -252,21 +252,22 @@ public class Main {
     }
 
     private static void reapCompletedJobs(PrintStream outputStream) throws Exception {
-        List<Job> snapshot = new ArrayList<>(backgroundJobs);
         List<Job> completedJobs = new ArrayList<>();
 
-        for (int jobIndex = 0; jobIndex < snapshot.size(); jobIndex++) {
-            Job job = snapshot.get(jobIndex);
-            if (!job.process.waitFor(0, TimeUnit.SECONDS)) {
-                continue;
+        for (Job job : backgroundJobs) {
+            if (job.process.waitFor(0, TimeUnit.SECONDS)) {
+                completedJobs.add(job);
             }
-            String jobMarker = getJobMarker(jobIndex, snapshot.size());
-            outputStream.println(String.format("[%d]%s  %-24s %s", job.jobNumber, jobMarker, "Done", job.command));
-            completedJobs.add(job);
         }
 
         if (!completedJobs.isEmpty()) {
             backgroundJobs.removeAll(completedJobs);
+            for (int i = 0; i < completedJobs.size(); i++) {
+                Job job = completedJobs.get(i);
+                // Last completed job gets +, others get space
+                String jobMarker = (i == completedJobs.size() - 1) ? "+" : " ";
+                outputStream.println(String.format("[%d]%s  %-24s %s", job.jobNumber, jobMarker, "Done", job.command));
+            }
         }
     }
 
